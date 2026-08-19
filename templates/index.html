@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><title>AI Crop Rotation System</title>
+    <!-- WORKSPACE_TEMPLATE_MARKER: index v1 -->
+    <style>
+        body { font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; background: url('images/image.png') center/cover fixed no-repeat; color: #333; position: relative; }
+        body::before { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.35); z-index: 0; }
+        header { background: rgba(46, 125, 50, 0.9); padding: 25px; text-align: center; color: white; position: relative; z-index: 1; }
+        .container { max-width: 900px; margin: 50px auto; padding: 20px; text-align: center; position: relative; z-index: 1; }
+        .container h2,
+        .container p { color: #ffffff; }
+        .btn { padding: 12px 25px; background: #2e7d32; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 10px; display: inline-block; }
+        .btn:hover { background: #1b5e20; }
+        .lang-control { position: absolute; top: 25px; right: 30px; }
+        select { padding: 6px; border-radius: 4px; border: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1 id="uiMainTitle">AI Crop Rotation Planner</h1>
+        <p id="uiSubTitle">Data-Driven Sustainable Agriculture via Local Edge AI</p>
+        <div class="lang-control">
+            <select id="langSelect" onchange="toggleLang()">
+                <option value="en">English</option>
+                <option value="te">తెలుగు</option>
+            </select>
+        </div>
+    </header>
+    <div class="container">
+        <h2 id="uiHook">Optimize Soil Vitality, Minimize Risks, Maximize Yield</h2>
+        <p id="uiDesc">Leveraging specialized local AI modeling to evaluate soil states, local climates, and history records to construct perfect organic crop workflows.</p>
+        <br>
+        <a href="/login" class="btn" id="uiBtnPortal">Get Started/Farmer Portal</a>
+    </div>
+
+    <script>
+        const dict = {
+            en: { main: "Intelligent Crop Rotation Planner", sub: "Data-Driven Sustainable Agriculture via Local Edge AI", hook: "Optimize Soil Vitality, Minimize Risks, Maximize Yield", desc: "Leveraging specialized local AI modeling to evaluate soil states, local climates, and history records to construct perfect organic crop workflows.", btn: "Get Started / Farmer Portal" },
+            te: { main: "ఇంటెలిజెంట్ క్రాప్ రొటేషన్ ప్లానర్", sub: "స్థానిక ఎడ్జ్ AI ద్వారా డేటా-ఆధారిత స్థిరమైన వ్యవసాయం", hook: "నేల జీవశక్తిని పెంపొందించుకోండి, నష్టాలను తగ్గించండి, దిగుబడిని పెంచండి", desc: "అద్భుతమైన సేంద్రీయ పంట ప్రణాళికలను రూపొందించడానికి నేల పరిస్థితులు, స్థానిక వాతావరణం మరియు పాత రికార్డులను స్థానిక AI నమూనాల సహాయంతో విశ్లేషించండి.", btn: "ప్రారంభించండి / రైతు పోర్టల్" }
+        };
+        function toggleLang() {
+            const lang = document.getElementById('langSelect').value;
+            localStorage.setItem('pref_lang', lang);
+            render(lang);
+        }
+        function render(lang) {
+            document.getElementById('uiMainTitle').innerText = dict[lang].main;
+            document.getElementById('uiSubTitle').innerText = dict[lang].sub;
+            document.getElementById('uiHook').innerText = dict[lang].hook;
+            document.getElementById('uiDesc').innerText = dict[lang].desc;
+            document.getElementById('uiBtnPortal').innerText = dict[lang].btn;
+        }
+        window.addEventListener('DOMContentLoaded', () => {
+            const saved = localStorage.getItem('pref_lang') || 'en';
+            document.getElementById('langSelect').value = saved;
+            render(saved);
+        });
+    </script>
+</body>
+</html>

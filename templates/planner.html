@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><title>AI Crop Rotation Planner</title>
+    <!-- WORKSPACE_TEMPLATE_MARKER: planner v1 -->
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: url('images/farm-background.jpg') center/cover fixed no-repeat; position: relative; }
+        body::before { content: ''; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.30); z-index: 0; }
+        nav { background: rgba(46, 125, 50, 0.92); color: white; padding: 15px 30px; display: flex; justify-content: space-between; position: relative; z-index: 1; }
+        nav a { color: white; text-decoration: none; font-weight: bold; margin-left: 20px; }
+        .grid-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; max-width: 1200px; margin: 40px auto; padding: 0 20px; position: relative; z-index: 1; }
+        .form-section, .response-section { background: rgba(255, 255, 255, 0.96); padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.12); }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: 600; margin-bottom: 5px; color: #333; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #2e7d32; color: white; border: none; border-radius: 4px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        button:hover { background: #1b5e20; }
+        .output-box { background: #fafafa; border: 1px dashed #bbb; padding: 20px; border-radius: 4px; min-height: 200px; white-space: pre-wrap; font-family: monospace; line-height: 1.5; }
+        .loader { color: #2e7d32; font-weight: bold; text-align: center; }
+    </style>
+</head>
+<body>
+    <nav>
+        <h2 id="navTitle">Agricultural AI Engine</h2>
+        <div>
+            <select id="langSelect" onchange="toggleLang()" style="padding:5px; border-radius:4px; font-weight:bold; margin-right:15px;">
+                <option value="en">English</option>
+                <option value="te">తెలుగు (Telugu)</option>
+            </select>
+            <a href="/dashboard" id="navBack">📋 Back to Dashboard</a>
+        </div>
+    </nav>
+    
+    <div class="grid-layout">
+        <div class="form-section">
+            <h3 id="formTitle">Enter Current Farm Metrics</h3>
+            <form id="metricsForm">
+                <div class="form-group"><label id="lblCurrent">Current Crop Standing</label><input type="text" id="current_crop" required placeholder="Rice, Cotton, Maize"></div>
+                <div class="form-group"><label id="lblPrev">Previous Harvested Crop</label><input type="text" id="previous_crop" placeholder="Groundnut, Black gram, Cereal"></div>
+                <div class="form-group"><label id="lblSoil">Soil Classification</label><select id="soil_type"><option>Black Soil</option><option>Alluvial Soil</option><option>Red Sandy Soil</option><option>Clay Loam</option></select></div>
+                <div class="form-group"><label id="lblWater">Water Source Availability</label><select id="water_availability"><option>High (Canal / Rainfed)</option><option>Medium (Borewell Network)</option><option>Low (Dry Arid / Strict Drip)</option></select></div>
+                <div class="form-group"><label id="lblSeason">Target Season</label><select id="season"><option>Kharif (Monsoon)</option><option>Rabi (Winter)</option><option>Zaid (Summer)</option></select></div>
+                <div class="form-group"><label id="lblFert">Recent Fertilizer Routine</label><input type="text" id="fertilizer_usage" placeholder="Urea, NPK, Organic Compost"></div>
+                <div class="form-group"><label id="lblVillage">Village Location</label><input type="text" id="village" placeholder="Sontyam / Anakapalle"></div>
+                <div class="form-group"><label id="lblState">District / State</label><input type="text" id="state" placeholder="Visakhapatnam, Andhra Pradesh"></div>
+                <div class="form-group"><label id="lblSize">Total Land Metric Area (Acres)</label><input type="number" step="0.1" id="land_size" placeholder="5.0"></div>
+                <button type="submit" id="btnSubmit">Analyze Strategy Parameters</button>
+            </form>
+        </div>
+        
+        <div class="response-section">
+            <h3 id="outputTitle"></h3>
+            <div class="output-box" id="aiResponseText">Submit the farm matrix configuration data on the left panel to execute real-time reasoning analysis...</div>
+        </div>
+    </div>
+
+    <script>
+        const plannerLocales = {
+            en: { navTitle: "Agricultural AI Engine", navBack: "📋 Back to Dashboard", formTitle: "Enter Current Farm Metrics", lblCurrent: "Current Crop Standing", lblPrev: "Previous Harvested Crop", lblSoil: "Soil Classification", lblWater: "Water Source Availability", lblSeason: "Target Season", lblFert: "Recent Fertilizer Routine", lblVillage: "Village Location", lblState: "District / State", lblSize: "Total Land Metric Area (Acres)", btnSubmit: "Analyze Strategy Parameters", outputTitle: " EDGE MODEL EVALUATION ", initMsg: "Submit the farm matrix configuration data on the left panel to execute real-time reasoning analysis...", loadMsg: "⚙️ Initializing inference pipeline... Parsing parameters inside llama3.2:3b (this takes up to 30-60 seconds)..." },
+            te: { navTitle: "వ్యవసాయ AI ఇంజన్", navBack: "📋 డాష్‌బోర్డ్‌కు తిరిగి వెళ్ళు", formTitle: "ప్రస్తుత పొలం వివరాలను నమోదు చేయండి", lblCurrent: "ప్రస్తుత పంట", lblPrev: "దీనికి ముందు వేసిన పంట", lblSoil: "నేల రకం", lblWater: "నీటి లభ్యత", lblSeason: "పంట కాలం (సీజన్)", lblFert: "వాడిన ఎరువులు", lblVillage: "గ్రామం పేరు", lblState: "జిల్లా / రాష్ట్రం", lblSize: "మొత్తం భూమి విస్తీర్ణం (ఎకరాలు)", btnSubmit: "విశ్లేషించి సమాధానం చూపించు", outputTitle: "ఎడ్జ్ మోడల్ పరిశీలన", initMsg: "నిజ-సమయ విశ్లేషణను అమలు చేయడానికి ఎడమ ప్యానెల్‌లో పొలం వివరాలను సమర్పించండి...", loadMsg: "⚙️ పొలం పారామితులను విశ్లేషిస్తోంది... దయచేసి కొన్ని క్షణాలు వేచి ఉండండి (దీనికి 30-60 సెకన్లు పట్టవచ్చు)..." }
+        };
+
+        function toggleLang() {
+            const lang = document.getElementById('langSelect').value;
+            localStorage.setItem('pref_lang', lang);
+            apply(lang);
+        }
+
+        function apply(lang) {
+            const t = plannerLocales[lang];
+            document.getElementById('navTitle').innerText = t.navTitle;
+            document.getElementById('navBack').innerText = t.navBack;
+            document.getElementById('formTitle').innerText = t.formTitle;
+            document.getElementById('lblCurrent').innerText = t.lblCurrent;
+            document.getElementById('lblPrev').innerText = t.lblPrev;
+            document.getElementById('lblSoil').innerText = t.lblSoil;
+            document.getElementById('lblWater').innerText = t.lblWater;
+            document.getElementById('lblSeason').innerText = t.lblSeason;
+            document.getElementById('lblFert').innerText = t.lblFert;
+            document.getElementById('lblVillage').innerText = t.lblVillage;
+            document.getElementById('lblState').innerText = t.lblState;
+            document.getElementById('lblSize').innerText = t.lblSize;
+            document.getElementById('btnSubmit').innerText = t.btnSubmit;
+            document.getElementById('outputTitle').innerText = t.outputTitle;
+            
+            // Only overwrite fallback display message if a load operation isn't running
+            if (!document.getElementById('aiResponseText').querySelector('.loader')) {
+                document.getElementById('aiResponseText').innerText = t.initMsg;
+            }
+        }
+
+        document.getElementById('metricsForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const token = localStorage.getItem('token');
+            if(!token) { alert("Session terminated. Re-authenticate account access."); window.location.href = '/login'; return; }
+
+            const currentLang = document.getElementById('langSelect').value;
+            const display = document.getElementById('aiResponseText');
+            display.innerHTML = `<div class="loader">${plannerLocales[currentLang].loadMsg}</div>`;
+
+            const payload = {
+                language: currentLang, // Send language key to Flask backend code
+                current_crop: document.getElementById('current_crop').value,
+                previous_crop: document.getElementById('previous_crop').value,
+                soil_type: document.getElementById('soil_type').value,
+                water_availability: document.getElementById('water_availability').value,
+                season: document.getElementById('season').value,
+                fertilizer_usage: document.getElementById('fertilizer_usage').value,
+                village: document.getElementById('village').value,
+                state: document.getElementById('state').value,
+                land_size: document.getElementById('land_size').value
+            };
+
+            try {
+                const res = await fetch('/api/planner/predict', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`},
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if(res.ok) {
+                    display.innerText = data.recommendations;
+                } else {
+                    display.innerText = "Execution failed: " + data.error;
+                }
+            } catch(err) {
+                display.innerText = "System Failure mapping connection route to endpoint: " + err.message;
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const saved = localStorage.getItem('pref_lang') || 'en';
+            document.getElementById('langSelect').value = saved;
+            apply(saved);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><title>Farmer Dashboard</title>
+    <!-- WORKSPACE_TEMPLATE_MARKER: dashboard v1 -->
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: url('images/farm-background.jpg') center/cover fixed no-repeat; position: relative; }
+        body::before { content: ''; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); z-index: 0; }
+        nav { background: rgba(46, 125, 50, 0.92); color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1; }
+        nav a { color: white; text-decoration: none; font-weight: bold; margin-left: 20px; }
+        .main-container { max-width: 1100px; margin: 40px auto; padding: 0 20px; position: relative; z-index: 1; }
+        .header-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; color: white; }
+        .history-card { background: rgba(255, 255, 255, 0.96); padding: 20px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); margin-bottom: 20px; border-left: 5px solid #2e7d32; }
+        .history-date { font-size: 13px; color: #777; }
+        .insights-block { background: #f1f8e9; padding: 15px; border-radius: 4px; white-space: pre-wrap; font-family: monospace; }
+        .btn-action { background: #2e7d32; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <nav>
+        <h2><span id="navTitle">Farmer Dashboard</span> (<span id="userDisplay"></span>)</h2>
+        <div>
+            <select id="langSelect" onchange="toggleLang()" style="padding:5px; border-radius:4px; font-weight:bold; margin-right:15px;">
+                <option value="en">English</option>
+                <option value="te">తెలుగు</option>
+            </select>
+            <a href="/planner" id="navRun">⚡Run New AI Plan</a> 
+            <a href="#" onclick="logout()" id="navLogout">Logout</a>
+        </div>
+    </nav>
+    <div class="main-container">
+        <div class="header-actions">
+            <h3 id="bodyTitle">Your Crop Management Log History</h3>
+            <a href="/planner" class="btn-action" id="bodyBtn">+ Create New Rotation Input</a>
+        </div>
+        <div id="historyLogs">Loading history records...</div>
+    </div>
+
+    <script>
+        document.getElementById('userDisplay').innerText = localStorage.getItem('username') || 'Farmer';
+        
+        const uiDict = {
+            en: { navTitle: "Farmer Dashboard", navRun: "⚡ Run New AI Plan", navLogout: "Logout", bodyTitle: "Your Crop  Management Log History", bodyBtn: "+ Create New Rotation Input", empty: "No historical runs found. Create an evaluation strategy matrix in the planner to populate tracking logs.", loading: "Loading history records..." },
+            te: { navTitle: "రైతు డాష్‌బోర్డ్", navRun: "⚡ కొత్త ప్లాన్ రన్ చేయండి", navLogout: "లాగౌట్", bodyTitle: "మీ పంట నిర్వహణ చరిత్ర లాగ్ రికార్డులు", bodyBtn: "+ కొత్త పంట వివరాలను నమోదు చేయండి", empty: "ఎలాంటి పాత రికార్డులు కనుగొనబడలేదు. ట్రాకింగ్ లాగ్‌లను నింపడానికి ప్లానర్‌లో పంట వివరాలను నమోదు చేసి రన్ చేయండి.", loading: "చరిత్ర రికార్డులు లోడ్ అవుతున్నాయి..." }
+        };
+
+        function toggleLang() {
+            const lang = document.getElementById('langSelect').value;
+            localStorage.setItem('pref_lang', lang);
+            apply(lang);
+        }
+
+        function apply(lang) {
+            document.getElementById('navTitle').innerText = uiDict[lang].navTitle;
+            document.getElementById('navRun').innerText = uiDict[lang].navRun;
+            document.getElementById('navLogout').innerText = uiDict[lang].navLogout;
+            document.getElementById('bodyTitle').innerText = uiDict[lang].bodyTitle;
+            document.getElementById('bodyBtn').innerText = uiDict[lang].bodyBtn;
+            fetchHistory(lang);
+        }
+        
+        async function fetchHistory(lang) {
+            const token = localStorage.getItem('token');
+            if(!token) { window.location.href = '/login'; return; }
+
+            const res = await fetch('/api/dashboard/history', {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+            const data = await res.json();
+            
+            const container = document.getElementById('historyLogs');
+            if(data.history && data.history.length > 0) {
+                container.innerHTML = data.history.map(item => `
+                    <div class="history-card">
+                        <div class="history-date">${lang === 'en' ? 'Analyzed on' : 'విశ్లేషించిన తేదీ'}: ${item.date}</div>
+                        <h4>${lang === 'en' ? 'Current Crop' : 'ప్రస్తుత పంట'}: ${item.crop} | ${lang === 'en' ? 'Soil Classification' : 'నేల రకం'}: ${item.soil}</h4>
+                        <div class="insights-block">${item.insights}</div>
+                    </div>
+                `).join('');
+            } else {
+                container.innerHTML = `<p>${uiDict[lang].empty}</p>`;
+            }
+        }
+        
+        function logout() { localStorage.clear(); window.location.href = '/login'; }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const saved = localStorage.getItem('pref_lang') || 'en';
+            document.getElementById('langSelect').value = saved;
+            apply(saved);
+        });
+    </script>
+</body>
+</html>
